@@ -1,4 +1,4 @@
-import { defineComponent, ref, toRefs, watch } from 'vue';
+import { defineComponent, ref, toRefs } from 'vue';
 import './style.less';
 
 export default defineComponent({
@@ -16,26 +16,16 @@ export default defineComponent({
   setup(props) {
     const { current, single } = toRefs(props);
     const prevNumber = ref<number | string>(current.value);
-    const isAnimate = ref(true);
 
-    // 动画结束事件
+    // 翻页期间可多次重设，动画结束时直接同步到最新数字。
     const onAnimateEnd = () => {
-      isAnimate.value = false;
       prevNumber.value = current.value;
     };
-
-    watch(
-      current,
-      () => {
-        isAnimate.value = !isAnimate.value;
-      },
-      { immediate: true }
-    );
 
     return () => (
       <div
         class={{
-          animation: isAnimate.value,
+          animation: prevNumber.value !== current.value,
           single: single.value,
           'count-item-view': true,
         }}

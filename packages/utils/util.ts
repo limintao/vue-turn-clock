@@ -7,6 +7,17 @@ export type TimeStackDesc = {
   diff: number;
 };
 
+const pad = (value: number, width = 2) => String(value).padStart(width, '0');
+
+const getLocalDateParts = (date: Date) => ({
+  YYYY: pad(date.getFullYear(), 4),
+  MM: pad(date.getMonth() + 1),
+  DD: pad(date.getDate()),
+  HH: pad(date.getHours()),
+  mm: pad(date.getMinutes()),
+  ss: pad(date.getSeconds()),
+});
+
 /**
  ** 将传入的时间计算出距离当前时间转化为几天几时几分几秒
  * @param target DateParams 要计算的目标时间
@@ -15,26 +26,23 @@ export type TimeStackDesc = {
  */
 export const getTimeCountDown = (target?: DateParams, current?: DateParams) => {
   const timeStack = {} as TimeStackDesc;
-  const now = Date.now();
-  const targetTime = +new Date(target ?? now);
-  const currentTime = +new Date(current ?? now);
-  let diff = (targetTime + 1000 - currentTime) / 1000;
-  if (!target) {
-    timeStack.day = formatDate('DD');
-    timeStack.hour = formatDate('HH');
-    timeStack.min = formatDate('mm');
-    timeStack.second = formatDate('ss');
-    timeStack.diff = currentTime;
+  const currentTime = new Date(current ?? Date.now());
+  if (target == null) {
+    const parts = getLocalDateParts(currentTime);
+    timeStack.day = parts.DD;
+    timeStack.hour = parts.HH;
+    timeStack.min = parts.mm;
+    timeStack.second = parts.ss;
+    timeStack.diff = currentTime.getTime();
     return timeStack;
   }
-  timeStack.diff = diff;
-  diff = Math.abs(diff);
-  timeStack.day = String(Math.floor(diff / 86400)).padStart(2, '0');
-  diff %= 86400;
-  timeStack.hour = String(Math.floor(diff / 3600)).padStart(2, '0');
-  diff %= 3600;
-  timeStack.min = String(Math.floor(diff / 60)).padStart(2, '0');
-  timeStack.second = String(Math.floor(diff % 60)).padStart(2, '0');
+  const targetTime = +new Date(target);
+  timeStack.diff = (targetTime - currentTime.getTime()) / 1000;
+  const seconds = Math.max(0, Math.ceil(timeStack.diff));
+  timeStack.day = String(Math.floor(seconds / 86400)).padStart(2, '0');
+  timeStack.hour = String(Math.floor(seconds / 3600) % 24).padStart(2, '0');
+  timeStack.min = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  timeStack.second = String(seconds % 60).padStart(2, '0');
   return timeStack;
 };
 
@@ -46,15 +54,13 @@ export const getTimeCountDown = (target?: DateParams, current?: DateParams) => {
  */
 export const formatDate = (
   template: string = 'YYYY-MM-DD HH:mm:ss',
-  date: DateParams = new Date()
+  date: DateParams = Date.now()
 ) => {
-  const specs = 'YYYY:MM:DD:HH:mm:ss'.split(':');
-  date = new Date(+new Date(date) - new Date().getTimezoneOffset() * 6e4);
-  return date
-    .toISOString()
-    .split(/[-:.TZ]/)
-    .reduce(
-      (template, item, i) => template.split(specs[i]).join(item),
-      template
-    );
+  const localDate = new Date(date);
+  if (!Number.isFinite(localDate.getTime())) return '';
+  const parts = getLocalDateParts(localDate);
+  return Object.entries(parts).reduce(
+    (text, [token, value]) => text.split(token).join(value),
+    template
+  );
 };

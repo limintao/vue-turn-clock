@@ -9,4 +9,5 @@
 import { withInstall, type WithInstallType } from './utils/install';
 import CountClock from './count-clock/countClock';
 
-export default withInstall(CountClock) as WithInstallType<typeof CountClock>;
+const TurnClock: WithInstallType<typeof CountClock> = withInstall(CountClock);
+export default TurnClock;

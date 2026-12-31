@@ -18,11 +18,12 @@ export default defineConfig({
     target: 'es6',
     lib: {
       name: 'index',
-      entry: resolve(__dirname, 'packages/index.ts'),
-      fileName: format => `index.${format}.js`,
+      entry: resolve(import.meta.dirname, 'packages/index.ts'),
+      formats: ['es', 'cjs', 'umd'],
+      fileName: format => format === 'cjs' ? 'index.cjs' : `index.${format}.js`,
     },
     cssCodeSplit: true,
-    rollupOptions: {
+    rolldownOptions: {
       external: ['vue'],
       output: {
         globals: { vue: 'Vue' },

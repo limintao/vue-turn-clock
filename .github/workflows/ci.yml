@@ -1,0 +1,43 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          corepack pnpm --version
+          corepack pnpm install --frozen-lockfile
+
+      - name: Type-check, build and pack
+        # prepack runs npm run build (vue-tsc && vite build).
+        run: npm pack --foreground-scripts
+
+      - name: Test (Asia/Shanghai)
+        run: TZ=Asia/Shanghai npm test -- --test-reporter=spec
+
+      - name: Test (America/New_York)
+        run: TZ=America/New_York npm test -- --test-reporter=spec
+
+      - name: Check packaged exports
+        run: |
+          # Vite resolves the default package/ directory to the adjacent package.json.
+          mkdir packed
+          tar -xzf vue-turn-clock-*.tgz -C packed --strip-components=1
+          cp tests/exports.js packed/
+          cd packed
+          node --test exports.js
